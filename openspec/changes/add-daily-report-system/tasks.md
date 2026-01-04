@@ -1,25 +1,25 @@
 ## 1. 環境準備
 
-- [ ] 1.1 依存ライブラリのインストール（ocrmac, anthropic）
-- [ ] 1.2 macOS権限設定（画面収録、アクセシビリティ）
+- [x] 1.1 依存ライブラリのインストール（ocrmac, anthropic）
+- [ ] 1.2 macOS権限設定（画面収録、アクセシビリティ）- **手動設定が必要**
 
 ## 2. スクリプト配置
 
-- [ ] 2.1 スクリプトディレクトリ作成（`~/scripts/worklog/`）
-- [ ] 2.2 worklog_capture.py の作成・配置
-- [ ] 2.3 generate_report.py の作成・配置
-- [ ] 2.4 実行権限の付与
+- [x] 2.1 スクリプトディレクトリ作成（`~/scripts/worklog/`）
+- [x] 2.2 worklog_capture.py の作成・配置
+- [x] 2.3 generate_report.py の作成・配置
+- [x] 2.4 実行権限の付与
 
 ## 3. worklog_capture.py 実装
 
-- [ ] 3.1 論理日付計算機能（深夜3時を日付境界とする）
-- [ ] 3.2 AppleScriptでアクティブウィンドウ情報取得機能
-- [ ] 3.3 接続ディスプレイ数の検出機能
-- [ ] 3.4 マルチディスプレイ対応screencaptureキャプチャ機能（`-D <n>`オプション）
-- [ ] 3.5 各ディスプレイごとのocrmac OCR処理機能
-- [ ] 3.6 JSONL形式でログ保存機能（display_id付き、論理日付ベース）
-- [ ] 3.7 一時スクリーンショット削除機能
-- [ ] 3.8 ログディレクトリ自動作成機能
+- [x] 3.1 論理日付計算機能（深夜3時を日付境界とする）
+- [x] 3.2 AppleScriptでアクティブウィンドウ情報取得機能
+- [x] 3.3 接続ディスプレイ数の検出機能
+- [x] 3.4 マルチディスプレイ対応screencaptureキャプチャ機能（`-D <n>`オプション）
+- [x] 3.5 各ディスプレイごとのocrmac OCR処理機能
+- [x] 3.6 JSONL形式でログ保存機能（display_id付き、論理日付ベース）
+- [x] 3.7 一時スクリーンショット削除機能
+- [x] 3.8 ログディレクトリ自動作成機能
 
 ## 4. 手動テスト（キャプチャ）
 
@@ -32,8 +32,8 @@
 
 ## 5. launchd キャプチャ自動実行設定
 
-- [ ] 5.1 plistファイル作成（`com.worklog.capture.plist`）- 毎分実行
-- [ ] 5.2 launchdに登録（`launchctl load`）
+- [x] 5.1 plistファイル作成（`com.worklog.capture.plist`）- 毎分実行
+- [ ] 5.2 launchdに登録（`launchctl load`）- **手動実行が必要**
 - [ ] 5.3 自動実行動作確認
 - [ ] 5.4 エラーログ確認
 
@@ -41,37 +41,37 @@
 
 ### 6.1 基本機能
 
-- [ ] 6.1.1 論理日付計算機能（深夜3時を日付境界とする）
-- [ ] 6.1.2 ログファイル読み込み機能
-- [ ] 6.1.3 `--auto`オプション実装（自動実行モード）
-- [ ] 6.1.4 日付指定オプション実装
-- [ ] 6.1.5 `--dry-run`オプション実装
-- [ ] 6.1.6 エラーハンドリング（API key未設定、ログなし等）
+- [x] 6.1.1 論理日付計算機能（深夜3時を日付境界とする）
+- [x] 6.1.2 ログファイル読み込み機能
+- [x] 6.1.3 `--auto`オプション実装（自動実行モード）
+- [x] 6.1.4 日付指定オプション実装
+- [x] 6.1.5 `--dry-run`オプション実装
+- [x] 6.1.6 エラーハンドリング（API key未設定、ログなし等）
 
 ### 6.2 ログ前処理
 
-- [ ] 6.2.1 連続する同一アプリ/ウィンドウのグループ化
-- [ ] 6.2.2 重複OCRテキストの除去
-- [ ] 6.2.3 時間帯ごとの要約形式への変換
+- [x] 6.2.1 連続する同一アプリ/ウィンドウのグループ化
+- [x] 6.2.2 重複OCRテキストの除去
+- [x] 6.2.3 時間帯ごとの要約形式への変換
 
 ### 6.3 生産性スコアリング
 
-- [ ] 6.3.1 総作業時間の計算
-- [ ] 6.3.2 集中度スコアの計算（長時間同一アプリ使用率）
-- [ ] 6.3.3 開発時間比率の計算（IDE/ターミナル等）
-- [ ] 6.3.4 タスク多様性スコアの計算
-- [ ] 6.3.5 深夜作業ペナルティの計算
-- [ ] 6.3.6 総合スコア算出（0-100）とラベル付与
+- [x] 6.3.1 総作業時間の計算
+- [x] 6.3.2 集中度スコアの計算（長時間同一アプリ使用率）
+- [x] 6.3.3 開発時間比率の計算（IDE/ターミナル等）
+- [x] 6.3.4 タスク多様性スコアの計算
+- [x] 6.3.5 深夜作業ペナルティの計算
+- [x] 6.3.6 総合スコア算出（0-100）とラベル付与
 
 ### 6.4 日報生成（MVP: Markdown出力）
 
-- [ ] 6.4.1 Claude API呼び出し機能（前処理済みデータ+スコア送信）
-- [ ] 6.4.2 Markdownレポートテンプレート作成
-- [ ] 6.4.3 スコア表示セクション（スコア値+ラベル）
-- [ ] 6.4.4 時間帯別アクティビティサマリー表示
-- [ ] 6.4.5 使用アプリケーション統計表示
-- [ ] 6.4.6 AIによる日報テキスト埋め込み
-- [ ] 6.4.7 `~/.worklog/reports/YYYYMMDD.md` 出力
+- [x] 6.4.1 Claude API呼び出し機能（前処理済みデータ+スコア送信）
+- [x] 6.4.2 Markdownレポートテンプレート作成
+- [x] 6.4.3 スコア表示セクション（スコア値+ラベル）
+- [x] 6.4.4 時間帯別アクティビティサマリー表示
+- [x] 6.4.5 使用アプリケーション統計表示
+- [x] 6.4.6 AIによる日報テキスト埋め込み
+- [x] 6.4.7 `~/.worklog/reports/YYYYMMDD.md` 出力
 
 ## 7. 手動テスト（日報生成）
 
@@ -84,14 +84,14 @@
 
 ## 8. launchd 日報自動生成設定
 
-- [ ] 8.1 plistファイル作成（`com.worklog.report.plist`）- 深夜3時実行
-- [ ] 8.2 launchdに登録（`launchctl load`）
+- [x] 8.1 plistファイル作成（`com.worklog.report.plist`）- 深夜3時実行
+- [ ] 8.2 launchdに登録（`launchctl load`）- **手動実行が必要**
 - [ ] 8.3 自動実行動作確認（翌朝に日報が生成されていることを確認）
 - [ ] 8.4 エラーログ確認
 
 ## 9. Obsidian連携
 
-- [ ] 9.1 レポート出力先をObsidian Vault内に設定（シンボリックリンク or 直接出力）
+- [x] 9.1 レポート出力先をObsidian Vault内に設定（シンボリックリンク or 直接出力）
 - [ ] 9.2 Obsidianでの表示確認
 
 ## 10. Phase 2: HTMLダッシュボード（オプション）
@@ -127,3 +127,31 @@
 ## MVP範囲
 
 タスク1〜9がMVP。タスク10以降はPhase 2として後から実装。
+
+---
+
+## 実装完了ファイル
+
+| ファイル | パス |
+|---------|------|
+| worklog_capture.py | `~/scripts/worklog/worklog_capture.py` |
+| generate_report.py | `~/scripts/worklog/generate_report.py` |
+| capture plist | `~/Library/LaunchAgents/com.worklog.capture.plist` |
+| report plist | `~/Library/LaunchAgents/com.worklog.report.plist` |
+| Obsidian symlink | `Obsidian Vault/90 - LLM/worklog-reports` → `~/.worklog/reports` |
+
+## 手動設定が必要な項目
+
+1. **macOS権限設定**: システム設定 → プライバシーとセキュリティ
+   - 画面収録: Python/ターミナルを許可
+   - アクセシビリティ: Python/ターミナルを許可
+
+2. **Claude Code CLI**:
+   - インストール済みであること（`claude -p "test"` で確認可能）
+   - ※ ANTHROPIC_API_KEY は不要（Claude Code CLIを使用するため）
+
+3. **launchd登録**:
+   ```bash
+   launchctl load ~/Library/LaunchAgents/com.worklog.capture.plist
+   launchctl load ~/Library/LaunchAgents/com.worklog.report.plist
+   ```
