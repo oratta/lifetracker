@@ -135,12 +135,14 @@
 
 | ファイル | パス |
 |---------|------|
-| worklog_capture.py | `~/scripts/worklog/worklog_capture.py` |
-| generate_report.py | `~/scripts/worklog/generate_report.py` |
-| config.env | `~/.worklog/config.env` |
+| worklog_capture.py | `scripts/worklog/worklog_capture.py` |
+| generate_report.py | `scripts/worklog/generate_report.py` |
+| config.env | `scripts/worklog/config.env` (gitignore) |
+| logs | `scripts/worklog/logs/` (gitignore) |
+| reports | `scripts/worklog/reports/` (gitignore) |
+| screenshots | `scripts/worklog/screenshots/` (gitignore) |
 | capture plist | `~/Library/LaunchAgents/com.worklog.capture.plist` |
 | report plist | `~/Library/LaunchAgents/com.worklog.report.plist` |
-| screenshots | `~/.worklog/screenshots/YYYYMMDD/*.jpg` |
 
 ## 手動設定が必要な項目
 
