@@ -11,3 +11,6 @@ scripts/worklog/screenshots/
 scripts/worklog/build/
 scripts/worklog/dist/
 scripts/worklog/*.spec
+
+# Symbolic links to external directories
+docs/context
