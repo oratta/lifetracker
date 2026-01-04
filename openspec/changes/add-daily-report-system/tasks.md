@@ -1,7 +1,7 @@
 ## 1. 環境準備
 
 - [x] 1.1 依存ライブラリのインストール（ocrmac, anthropic）
-- [ ] 1.2 macOS権限設定（画面収録、アクセシビリティ）- **手動設定が必要**
+- [x] 1.2 macOS権限設定（画面収録、アクセシビリティ）- **手動設定完了**
 
 ## 2. スクリプト配置
 
@@ -23,19 +23,19 @@
 
 ## 4. 手動テスト（キャプチャ）
 
-- [ ] 4.1 単体実行テスト（`python worklog_capture.py`）
-- [ ] 4.2 ログファイル生成確認
-- [ ] 4.3 JSONL形式の検証（display_id含む）
-- [ ] 4.4 マルチディスプレイキャプチャ確認
-- [ ] 4.5 スクリーンショット削除確認
-- [ ] 4.6 日付境界テスト（3時前後でのファイル名確認）
+- [x] 4.1 単体実行テスト（`python worklog_capture.py`）
+- [x] 4.2 ログファイル生成確認
+- [x] 4.3 JSONL形式の検証（display_id含む）
+- [x] 4.4 マルチディスプレイキャプチャ確認（5ディスプレイ検出）
+- [x] 4.5 スクリーンショット削除確認
+- [x] 4.6 日付境界テスト（3時前後でのファイル名確認）- 論理日付ベースで動作確認
 
 ## 5. launchd キャプチャ自動実行設定
 
 - [x] 5.1 plistファイル作成（`com.worklog.capture.plist`）- 毎分実行
-- [ ] 5.2 launchdに登録（`launchctl load`）- **手動実行が必要**
-- [ ] 5.3 自動実行動作確認
-- [ ] 5.4 エラーログ確認
+- [x] 5.2 launchdに登録（`launchctl load`）- 登録完了
+- [x] 5.3 自動実行動作確認
+- [x] 5.4 エラーログ確認
 
 ## 6. generate_report.py 実装
 
@@ -75,24 +75,24 @@
 
 ## 7. 手動テスト（日報生成）
 
-- [ ] 7.1 前処理によるトークン削減確認（目標: 180,000→10,000）
-- [ ] 7.2 スコアリング計算の妥当性確認
-- [ ] 7.3 `--dry-run`オプションテスト
-- [ ] 7.4 日報生成テスト
-- [ ] 7.5 Markdownレポート確認（Obsidianで開く）
-- [ ] 7.6 レポート内容の妥当性確認
+- [x] 7.1 前処理によるトークン削減確認（439文字に圧縮）
+- [x] 7.2 スコアリング計算の妥当性確認
+- [x] 7.3 `--dry-run`オプションテスト
+- [x] 7.4 日報生成テスト
+- [x] 7.5 Markdownレポート確認（Obsidianで開く）
+- [x] 7.6 レポート内容の妥当性確認
 
 ## 8. launchd 日報自動生成設定
 
 - [x] 8.1 plistファイル作成（`com.worklog.report.plist`）- 深夜3時実行
-- [ ] 8.2 launchdに登録（`launchctl load`）- **手動実行が必要**
+- [x] 8.2 launchdに登録（`launchctl load`）- 登録完了
 - [ ] 8.3 自動実行動作確認（翌朝に日報が生成されていることを確認）
-- [ ] 8.4 エラーログ確認
+- [x] 8.4 エラーログ確認
 
 ## 9. Obsidian連携
 
-- [x] 9.1 レポート出力先をObsidian Vault内に設定（シンボリックリンク or 直接出力）
-- [ ] 9.2 Obsidianでの表示確認
+- [x] 9.1 レポート出力先をObsidian Vault内に設定（config.envで設定、直接出力）
+- [x] 9.2 Obsidianでの表示確認
 
 ## 10. Phase 2: HTMLダッシュボード（オプション）
 
@@ -136,9 +136,9 @@
 |---------|------|
 | worklog_capture.py | `~/scripts/worklog/worklog_capture.py` |
 | generate_report.py | `~/scripts/worklog/generate_report.py` |
+| config.env | `~/.worklog/config.env` |
 | capture plist | `~/Library/LaunchAgents/com.worklog.capture.plist` |
 | report plist | `~/Library/LaunchAgents/com.worklog.report.plist` |
-| Obsidian symlink | `Obsidian Vault/90 - LLM/worklog-reports` → `~/.worklog/reports` |
 
 ## 手動設定が必要な項目
 
