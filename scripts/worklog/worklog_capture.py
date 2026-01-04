@@ -8,10 +8,12 @@ and saves to JSONL log files. Uses 3 AM as the day boundary.
 
 import json
 import os
+import signal
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -310,5 +312,42 @@ def main():
             print(f"  Display {display_id}: capture failed")
 
 
+def run_daemon_mode():
+    """
+    Run in daemon mode: continuously capture every 60 seconds.
+    Handles SIGTERM and SIGINT for graceful shutdown.
+    """
+    running = True
+
+    def signal_handler(signum, frame):
+        nonlocal running
+        running = False
+        print(f"[{datetime.now().isoformat()[:19]}] Received signal {signum}, shutting down...")
+
+    signal.signal(signal.SIGTERM, signal_handler)
+    signal.signal(signal.SIGINT, signal_handler)
+
+    print(f"[{datetime.now().isoformat()[:19]}] Starting Worklog Capture Daemon...")
+    print(f"  Base directory: {SCRIPT_DIR}")
+    print(f"  Capture interval: 60 seconds")
+
+    while running:
+        try:
+            main()
+        except Exception as e:
+            print(f"[{datetime.now().isoformat()[:19]}] Capture error: {e}")
+
+        # Wait 60 seconds, checking for shutdown signal every second
+        for _ in range(60):
+            if not running:
+                break
+            time.sleep(1)
+
+    print(f"[{datetime.now().isoformat()[:19]}] Daemon stopped.")
+
+
 if __name__ == "__main__":
-    main()
+    if "--daemon" in sys.argv:
+        run_daemon_mode()
+    else:
+        main()

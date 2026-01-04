@@ -30,10 +30,14 @@
 - [x] 4.5 スクリーンショット削除確認
 - [x] 4.6 日付境界テスト（3時前後でのファイル名確認）- 論理日付ベースで動作確認
 
-## 5. launchd キャプチャ自動実行設定
+## 5. キャプチャ自動実行設定（ログイン項目）
 
-- [x] 5.1 plistファイル作成（`com.worklog.capture.plist`）- 毎分実行
-- [x] 5.2 launchdに登録（`launchctl load`）- 登録完了
+> **注意**: macOS TCC制限により、launchdでは画面収録権限が適用されないため、
+> 常駐型デーモンアプリ + ログイン項目方式に変更しました。
+> 詳細: `openspec/changes/migrate-to-daemon-mode/`
+
+- [x] 5.1 ~~plistファイル作成~~ → WorklogCapture.app（デーモンモード対応）
+- [x] 5.2 ~~launchdに登録~~ → ログイン項目に登録
 - [x] 5.3 自動実行動作確認
 - [x] 5.4 エラーログ確認
 
@@ -137,25 +141,26 @@
 |---------|------|
 | worklog_capture.py | `scripts/worklog/worklog_capture.py` |
 | generate_report.py | `scripts/worklog/generate_report.py` |
+| WorklogCapture.app | `scripts/worklog/WorklogCapture.app` |
 | config.env | `scripts/worklog/config.env` (gitignore) |
 | logs | `scripts/worklog/logs/` (gitignore) |
 | reports | `scripts/worklog/reports/` (gitignore) |
 | screenshots | `scripts/worklog/screenshots/` (gitignore) |
-| capture plist | `~/Library/LaunchAgents/com.worklog.capture.plist` |
 | report plist | `~/Library/LaunchAgents/com.worklog.report.plist` |
 
 ## 手動設定が必要な項目
 
 1. **macOS権限設定**: システム設定 → プライバシーとセキュリティ
-   - 画面収録: Python/ターミナルを許可
-   - アクセシビリティ: Python/ターミナルを許可
+   - 画面収録: WorklogCapture.app を許可
+   - アクセシビリティ: WorklogCapture.app を許可
 
 2. **Claude Code CLI**:
    - インストール済みであること（`claude -p "test"` で確認可能）
    - ※ ANTHROPIC_API_KEY は不要（Claude Code CLIを使用するため）
 
-3. **launchd登録**:
-   ```bash
-   launchctl load ~/Library/LaunchAgents/com.worklog.capture.plist
-   launchctl load ~/Library/LaunchAgents/com.worklog.report.plist
-   ```
+3. **自動起動設定**:
+   - **キャプチャ（ログイン項目）**: システム設定 > 一般 > ログイン項目 に WorklogCapture.app を追加
+   - **日報生成（launchd）**:
+     ```bash
+     launchctl load ~/Library/LaunchAgents/com.worklog.report.plist
+     ```
