@@ -117,7 +117,7 @@ def get_display_count() -> int:
     """
     try:
         result = subprocess.run(
-            ["system_profiler", "SPDisplaysDataType", "-json"],
+            ["/usr/sbin/system_profiler", "SPDisplaysDataType", "-json"],
             capture_output=True,
             text=True,
             timeout=10
@@ -146,7 +146,7 @@ def capture_screenshot(display_id: int) -> str | None:
 
     try:
         result = subprocess.run(
-            ["screencapture", "-x", "-t", "jpg", "-D", str(display_id), tmp_path],
+            ["/usr/sbin/screencapture", "-x", "-t", "jpg", "-D", str(display_id), tmp_path],
             capture_output=True,
             timeout=10
         )
@@ -154,6 +154,10 @@ def capture_screenshot(display_id: int) -> str | None:
             return tmp_path
     except Exception as e:
         print(f"Screenshot error for display {display_id}: {e}")
+
+    # Log stderr if capture failed
+    if result and result.stderr:
+        print(f"Screenshot stderr: {result.stderr.decode() if isinstance(result.stderr, bytes) else result.stderr}")
 
     # Cleanup on failure
     if os.path.exists(tmp_path):
