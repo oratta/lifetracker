@@ -104,7 +104,8 @@
 
 ## 11. 追加機能（オプション）
 
-- [ ] 11.1 古いログの自動削除機能
+- [x] 11.1 スクリーンショット保存機能（JPEG、3日保存、自動削除）
+- [ ] 11.2 古いログの自動削除機能
 
 ## 依存関係
 
@@ -139,6 +140,7 @@
 | config.env | `~/.worklog/config.env` |
 | capture plist | `~/Library/LaunchAgents/com.worklog.capture.plist` |
 | report plist | `~/Library/LaunchAgents/com.worklog.report.plist` |
+| screenshots | `~/.worklog/screenshots/YYYYMMDD/*.jpg` |
 
 ## 手動設定が必要な項目
 
