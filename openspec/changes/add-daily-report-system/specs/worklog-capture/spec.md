@@ -54,6 +54,21 @@
 - **THEN** OCRテキストは空文字列となる
 - **AND** ログエントリは正常に作成される
 
+### Requirement: Day Boundary for Logging
+
+システムは深夜3時を1日の境界としてログファイルを管理しなければならない（SHALL）。
+
+#### Scenario: Determine log file date
+
+- **WHEN** ログエントリを保存する
+- **THEN** 現在時刻が3時未満の場合は前日の日付をファイル名に使用する
+- **AND** 3時以降の場合は当日の日付をファイル名に使用する
+
+#### Scenario: Day boundary crossing
+
+- **WHEN** 深夜3時を跨いでキャプチャが実行される
+- **THEN** 3時以降は新しい日付のログファイルに書き込む
+
 ### Requirement: Activity Log Storage
 
 システムは作業ログをJSONL形式で保存しなければならない（SHALL）。
@@ -61,12 +76,12 @@
 #### Scenario: Append log entry
 
 - **WHEN** 各ディスプレイのOCR処理が完了する
-- **THEN** `~/.worklog/log_YYYYMMDD.jsonl`にエントリを追記する
+- **THEN** 論理日付に基づいた`~/.worklog/log_YYYYMMDD.jsonl`にエントリを追記する
 - **AND** エントリにはtimestamp, display_id, app, window_title, ocr_textが含まれる
 
 #### Scenario: First entry of the day
 
-- **WHEN** その日の最初のログエントリである
+- **WHEN** その論理日付の最初のログエントリである
 - **THEN** 新しいログファイル`log_YYYYMMDD.jsonl`が作成される
 
 #### Scenario: Log directory missing

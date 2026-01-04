@@ -13,14 +13,16 @@ LifeTrackerは、開発者の日々の作業を自動追跡し、日報を自動
 ### Goals
 
 - 毎分の作業ログ自動収集
-- 1日の終わりに日報自動生成
+- 深夜3時に日報を完全自動生成
+- 生産性スコアリングによる日々の振り返り支援
+- HTMLダッシュボードでリッチな可視化
 - 低ストレージ消費（画像削除、JSONLのみ保存）
-- Obsidian連携可能な出力形式
+- 将来的なWebアプリ化への拡張性
 
 ### Non-Goals
 
 - クロスプラットフォーム対応
-- リアルタイムダッシュボード
+- リアルタイムダッシュボード（将来のWebアプリで対応予定）
 - クラウド同期
 - 複数マシン統合
 
@@ -117,6 +119,92 @@ screencapture -D 2 /tmp/display2.png
 - 全ログ送信: シンプルだがコスト高
 - ローカルLLM要約: 追加のセットアップが必要
 
+### Decision 7: Day boundary at 3 AM
+
+**What**: 1日の区切りを深夜3時とし、ログファイル名もそれに合わせる
+
+**Why**:
+- 深夜作業が翌日扱いにならない（例: 1時まで作業→その日の日報に含まれる）
+- 3時以降に作業している可能性は低い
+- 朝起きたときに前日の日報が完成している
+
+**Implementation**:
+- ログファイル: `log_YYYYMMDD.jsonl` の日付は3時で切り替え
+- 例: 1/4 02:30の作業 → `log_20260103.jsonl`に記録
+- 例: 1/4 03:30の作業 → `log_20260104.jsonl`に記録
+
+### Decision 8: Automatic report generation at 3 AM
+
+**What**: launchdで深夜3時に日報を自動生成
+
+**Why**:
+- 手動実行の手間を省く
+- 毎朝、前日の日報が確認可能
+- 日付境界と同時刻で整合性を保つ
+
+**Implementation**:
+```xml
+<!-- com.worklog.report.plist -->
+<key>StartCalendarInterval</key>
+<dict>
+    <key>Hour</key>
+    <integer>3</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+</dict>
+```
+
+### Decision 9: Phased output format (Markdown → HTML)
+
+**What**: MVPではMarkdown出力（Obsidian連携）、Phase 2でHTMLダッシュボード追加
+
+**Why**:
+- Markdownで先に項目・内容を確認
+- 手戻りを最小化してからリッチ化
+- Obsidianとの連携でナレッジベースに統合
+- 段階的に機能追加
+
+**Phase 1 (MVP)**: Markdown出力
+- `~/.worklog/reports/YYYYMMDD.md`
+- Obsidianで閲覧・編集可能
+- シンプルなテキストベース
+- スコア、時間帯サマリー、AI日報テキストを含む
+
+**Phase 2 (Enhancement)**: HTMLダッシュボード追加
+- `~/.worklog/reports/YYYYMMDD.html`
+- 単一HTMLファイル（CSS埋め込み）
+- ビジュアルリッチな表現（カラー、グラフ等）
+- レスポンシブデザイン
+- Markdownと併用または置換
+
+### Decision 10: Productivity scoring
+
+**What**: 日々の活動を複数の指標でスコアリング
+
+**Why**:
+- 「昨日は良かった/頑張るべきだった」を一目で判断
+- 長期的なトレンド把握
+- モチベーション維持
+
+**Scoring metrics** (初期案、調整可能):
+
+| 指標 | 計算方法 | 重み |
+|------|---------|------|
+| 総作業時間 | ログ記録時間の合計 | 30% |
+| 集中度 | 長時間同一アプリ使用率 | 25% |
+| 開発時間比率 | IDE/ターミナル等の使用率 | 25% |
+| タスク多様性 | ユニークアプリ/ウィンドウ数 | 10% |
+| 深夜作業ペナルティ | 23時以降の作業で減点 | 10% |
+
+**Score ranges**:
+- 90-100: Excellent（素晴らしい日）
+- 70-89: Good（良い日）
+- 50-69: Average（普通）
+- 30-49: Below Average（改善の余地あり）
+- 0-29: Poor（要振り返り）
+
+**Note**: スコアリングロジックは使いながら調整予定
+
 ## Risks / Trade-offs
 
 | Risk | Mitigation |
@@ -129,11 +217,12 @@ screencapture -D 2 /tmp/display2.png
 ## Data Flow
 
 ```
-毎分（launchd）
+毎分（launchd: com.worklog.capture）
     │
     ▼
 worklog_capture.py
     │
+    ├─ 現在時刻から論理日付を計算（3時区切り）
     ├─ 接続ディスプレイ数を検出
     ├─ 各ディスプレイをループ:
     │   ├─ screencapture -D <n> → 一時スクリーンショット
@@ -142,18 +231,21 @@ worklog_capture.py
     ├─ AppleScript → アクティブウィンドウ情報取得
     └─ ~/.worklog/log_YYYYMMDD.jsonl に追記（display_id付き）
 
-1日の終わり（手動）
+深夜3時（launchd: com.worklog.report）
     │
     ▼
-generate_report.py
+generate_report.py --auto
     │
+    ├─ 前日の論理日付を計算
     ├─ ~/.worklog/log_YYYYMMDD.jsonl 読み込み
     ├─ 前処理:
     │   ├─ 連続する同一アプリ/ウィンドウをグループ化
     │   ├─ 重複OCRテキストを除去
     │   └─ 時間帯ごとに要約
-    ├─ Claude API → 日報生成（最適化済みデータ）
-    └─ ~/.worklog/report_YYYYMMDD.md 出力
+    ├─ 生産性スコア計算
+    ├─ Claude API → 日報生成（最適化済みデータ + スコア）
+    └─ ~/.worklog/reports/YYYYMMDD.md 出力（MVP）
+        └─ （Phase 2）YYYYMMDD.html も出力
 ```
 
 ## File Structure
@@ -161,18 +253,24 @@ generate_report.py
 ```
 ~/scripts/worklog/
 ├── worklog_capture.py     # 毎分実行スクリプト
-└── generate_report.py     # 日報生成スクリプト
+├── generate_report.py     # 日報生成スクリプト
+└── templates/             # （Phase 2）
+    └── dashboard.html     # HTMLテンプレート
 
 ~/.worklog/
-├── log_YYYYMMDD.jsonl     # 日次作業ログ
-└── report_YYYYMMDD.md     # 生成された日報
+├── log_YYYYMMDD.jsonl     # 日次作業ログ（3時区切り）
+└── reports/
+    ├── YYYYMMDD.md        # 日次Markdownレポート（MVP）
+    └── YYYYMMDD.html      # 日次HTMLダッシュボード（Phase 2）
 
 ~/Library/LaunchAgents/
-└── com.worklog.capture.plist  # launchd設定
+├── com.worklog.capture.plist  # キャプチャ用launchd（毎分）
+└── com.worklog.report.plist   # 日報生成用launchd（深夜3時）
 ```
 
 ## Open Questions
 
-- [ ] 日報生成も自動化するか？（夜間バッチ）
-- [ ] 古いログの自動削除ポリシーは？
+- [x] ~~日報生成も自動化するか？~~ → 深夜3時に自動実行
+- [ ] 古いログの自動削除ポリシーは？（例: 30日経過で削除）
 - [ ] スクリーンロック中のキャプチャスキップは必要か？
+- [ ] スコアリングの重みは実際の使用感で調整が必要
