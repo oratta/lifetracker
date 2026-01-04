@@ -6,3 +6,8 @@ scripts/worklog/config.env
 scripts/worklog/logs/
 scripts/worklog/reports/
 scripts/worklog/screenshots/
+
+# PyInstaller build artifacts
+scripts/worklog/build/
+scripts/worklog/dist/
+scripts/worklog/*.spec

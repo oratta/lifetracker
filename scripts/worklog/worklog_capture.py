@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -22,8 +23,22 @@ except ImportError:
     exit(1)
 
 
+def get_base_dir() -> Path:
+    """
+    Get base directory for worklog files.
+    Handles both normal Python and PyInstaller bundled execution.
+    """
+    # Check if running as PyInstaller bundle
+    if getattr(sys, 'frozen', False):
+        # Running as bundled app - use fixed path
+        return Path("/Users/oratta/Dropbox/WorkSpace/00_IndieDev/LifeTracker/LifeTracker-ver0.1.0/scripts/worklog")
+    else:
+        # Running as normal Python script
+        return Path(__file__).parent.resolve()
+
+
 # Configuration - use script directory as base
-SCRIPT_DIR = Path(__file__).parent.resolve()
+SCRIPT_DIR = get_base_dir()
 CONFIG_FILE = SCRIPT_DIR / "config.env"
 LOGS_DIR = SCRIPT_DIR / "logs"
 SCREENSHOTS_DIR = SCRIPT_DIR / "screenshots"
