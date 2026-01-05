@@ -314,9 +314,12 @@ Keep it concise and actionable. Output ONLY the report text, no explanations.
 
 {payload}"""
 
+    # Use absolute path for launchd compatibility
+    claude_path = "/Users/oratta/.volta/tools/image/node/22.7.0/bin/claude"
+
     try:
         result = subprocess.run(
-            ["claude", "-p", prompt],
+            [claude_path, "-p", prompt],
             capture_output=True,
             text=True,
             timeout=120
