@@ -5,7 +5,9 @@
 
 // Current settings state
 let currentSettings = {};
+let originalSettings = {};  // For change detection
 let excludeApps = [];
+let originalExcludeApps = [];
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', () => {
@@ -15,6 +17,9 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
         window.addEventListener('pywebviewready', loadSettings);
     }
+
+    // Set up change listeners
+    setupChangeListeners();
 });
 
 /**
@@ -32,9 +37,65 @@ function waitForApi() {
     setTimeout(() => {
         clearInterval(checkApi);
         if (!window.pywebview || !window.pywebview.api) {
-            showError('APIの初期化がタイムアウトしました');
+            showToast('APIの初期化がタイムアウトしました', 'error');
         }
     }, 5000);
+}
+
+/**
+ * Set up change listeners for all form inputs
+ */
+function setupChangeListeners() {
+    // Listen to all inputs, selects, textareas
+    document.querySelectorAll('input, select, textarea').forEach(el => {
+        el.addEventListener('input', checkForChanges);
+        el.addEventListener('change', checkForChanges);
+    });
+}
+
+/**
+ * Check if settings have changed from original
+ */
+function checkForChanges() {
+    const hasChanges = detectChanges();
+    const saveBtn = document.getElementById('save-btn');
+    saveBtn.disabled = !hasChanges;
+}
+
+/**
+ * Detect if any settings have changed
+ */
+function detectChanges() {
+    const currentValues = getCurrentFormValues();
+
+    // Compare capture settings
+    if (currentValues.interval !== originalSettings.capture?.interval_seconds) return true;
+    if (currentValues.dayBoundary !== originalSettings.capture?.day_boundary_hour) return true;
+    if (currentValues.retention !== originalSettings.capture?.screenshot_retention_days) return true;
+
+    // Compare path settings
+    if (currentValues.reportPath !== (originalSettings.paths?.report_save_path || '')) return true;
+
+    // Compare report settings
+    if (currentValues.prompt !== (originalSettings.report?.prompt_template || '')) return true;
+
+    // Compare exclude apps
+    if (JSON.stringify(excludeApps.sort()) !== JSON.stringify(originalExcludeApps.sort())) return true;
+
+    return false;
+}
+
+/**
+ * Get current form values
+ */
+function getCurrentFormValues() {
+    return {
+        interval: parseInt(document.getElementById('capture-interval').value) || 60,
+        dayBoundary: parseInt(document.getElementById('day-boundary').value) || 3,
+        retention: parseInt(document.getElementById('screenshot-retention').value) || 3,
+        reportPath: document.getElementById('report-save-path').value,
+        prompt: document.getElementById('report-prompt').value
+    };
 }
 
 /**
@@ -44,10 +105,14 @@ async function loadSettings() {
     try {
         const settings = await pywebview.api.get_settings();
         currentSettings = settings;
+        originalSettings = JSON.parse(JSON.stringify(settings));  // Deep copy
         populateForm(settings);
+
+        // Store original exclude apps
+        originalExcludeApps = [...(settings.capture?.exclude_apps || [])];
     } catch (error) {
         console.error('Failed to load settings:', error);
-        showError('設定の読み込みに失敗しました');
+        showToast('設定の読み込みに失敗しました', 'error');
     }
 }
 
@@ -72,6 +137,9 @@ function populateForm(settings) {
 
     // Report prompt
     document.getElementById('report-prompt').value = settings.report?.prompt_template || '';
+
+    // Disable save button initially (no changes)
+    document.getElementById('save-btn').disabled = true;
 }
 
 /**
@@ -102,6 +170,7 @@ function addExcludeApp() {
         excludeApps.push(appName);
         renderExcludeAppsList();
         input.value = '';
+        checkForChanges();
     }
 }
 
@@ -111,6 +180,7 @@ function addExcludeApp() {
 function removeExcludeApp(index) {
     excludeApps.splice(index, 1);
     renderExcludeAppsList();
+    checkForChanges();
 }
 
 /**
@@ -121,6 +191,7 @@ async function selectFolder(inputId) {
         const path = await pywebview.api.select_folder();
         if (path) {
             document.getElementById(inputId).value = path;
+            checkForChanges();
         }
     } catch (error) {
         console.error('Failed to select folder:', error);
@@ -149,13 +220,25 @@ async function saveSettings() {
     try {
         const success = await pywebview.api.save_settings(settings);
         if (success) {
-            await pywebview.api.close_window();
+            // Update original settings to current (changes saved)
+            originalSettings = JSON.parse(JSON.stringify({
+                capture: settings.capture,
+                paths: settings.paths,
+                report: settings.report
+            }));
+            originalExcludeApps = [...excludeApps];
+
+            // Disable save button
+            document.getElementById('save-btn').disabled = true;
+
+            // Show success toast
+            showToast('保存しました', 'success');
         } else {
-            showError('設定の保存に失敗しました');
+            showToast('設定の保存に失敗しました', 'error');
         }
     } catch (error) {
         console.error('Failed to save settings:', error);
-        showError('設定の保存に失敗しました');
+        showToast('設定の保存に失敗しました', 'error');
     }
 }
 
@@ -167,6 +250,9 @@ async function resetToDefaults() {
         try {
             const defaults = await pywebview.api.get_default_settings();
             populateForm(defaults);
+            excludeApps = defaults.capture?.exclude_apps || [];
+            renderExcludeAppsList();
+            checkForChanges();
         } catch (error) {
             console.error('Failed to get defaults:', error);
         }
@@ -174,17 +260,33 @@ async function resetToDefaults() {
 }
 
 /**
- * Cancel and close window
+ * Close window
  */
-async function cancel() {
-    await pywebview.api.close_window();
+function closeWindow() {
+    // Check for unsaved changes
+    if (detectChanges()) {
+        if (!confirm('変更が保存されていません。閉じますか？')) {
+            return;
+        }
+    }
+    // Don't await - it will destroy the JS context
+    pywebview.api.close_window();
 }
 
 /**
- * Show error message
+ * Show toast notification
  */
-function showError(message) {
-    alert(message);
+function showToast(message, type = 'info') {
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toast-message');
+
+    toastMessage.textContent = message;
+    toast.className = 'toast ' + type + ' show';
+
+    // Hide after 2.5 seconds
+    setTimeout(() => {
+        toast.classList.remove('show');
+    }, 2500);
 }
 
 /**

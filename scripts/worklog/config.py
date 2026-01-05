@@ -39,20 +39,52 @@ DEFAULT_CONFIG = {
         "report_save_path": "/Users/oratta/Dropbox/Application/Obsidian/oratta2025/90 - LLM/worklog-reports"
     },
     "report": {
-        "prompt_template": """Based on this work log summary, write a brief daily report in Japanese.
+        "prompt_template": """以下のワークログに基づいて、日本語で日報を作成してください。
 
-Format:
-## 作業サマリー
-(Summarize the main work done in 2-3 sentences)
+## 分析のポイント
+- 「Detailed Work Context by App」セクションのOCRデータから、具体的に何の作業をしていたか推測してください
+- ファイル名、プロジェクト名、ウィンドウタイトルから作業内容を特定してください
+- 単なる「アプリを使った」ではなく「何を作業した」かを記述してください
 
-## 作業リスト
-(List major tasks/activities from the log)
+## 出力フォーマット
 
-## 使用ツール・アプリ
-(List main applications used)
+### 今日の成果
+- 具体的なタスクや成果物を記載（例：「LifeTrackerプロジェクトのUI実装」「tasks.mdの更新」など）
+- OCRから読み取れるファイル名やプロジェクト名を活用
+- 小さな進捗でもポジティブに捉えて記載
 
-Keep the report concise and focused on productive activities.
-Work log:
+### 作業の詳細
+- 各プロジェクト/タスクごとに何をしたか
+- コーディング、ドキュメント作成、調査など作業の種類
+- 具体的なファイルや機能があれば明記
+
+### 作業時間の分析
+- 総作業時間と主要な作業の内訳
+- 最も集中して取り組んだ作業とその時間帯
+- 開発作業 vs その他の作業の比率
+
+### 良かった点
+- 今日うまくいったこと、効率的だったこと
+- 集中できた時間帯や要因
+- 新しく学んだこと・発見
+
+### 改善できる点
+- 時間を取られすぎた作業があれば指摘
+- 中断が多かった場合はその原因
+- より効率化できそうなポイント
+
+### 明日への申し送り
+- 継続中のタスクや次にやるべきこと
+- 今日の気づきを活かすためのアクション
+- 明日の優先事項の提案
+
+## 注意事項
+- ポジティブなトーンで記述し、モチベーションを高める内容にする
+- 批判的になりすぎず、建設的なフィードバックを心がける
+- 具体的な数値（時間、件数など）を含めて客観性を持たせる
+- 簡潔に、要点を絞って記載する
+
+ワークログ:
 {work_log}"""
     }
 }

@@ -80,6 +80,42 @@ def load_log_file(date_str: str) -> list[dict]:
     return entries
 
 
+def deduplicate_entries(entries: list[dict]) -> list[dict]:
+    """
+    Remove duplicate entries from multiple monitors.
+    Keep only one entry per timestamp+app combination, preferring entries with OCR text.
+    """
+    if not entries:
+        return entries
+
+    # Group by timestamp (rounded to second)
+    from collections import defaultdict
+    by_timestamp = defaultdict(list)
+
+    for entry in entries:
+        ts = entry.get("timestamp", "")[:19]  # Truncate to second
+        by_timestamp[ts].append(entry)
+
+    deduplicated = []
+    for ts in sorted(by_timestamp.keys()):
+        ts_entries = by_timestamp[ts]
+
+        # If only one entry, keep it
+        if len(ts_entries) == 1:
+            deduplicated.append(ts_entries[0])
+            continue
+
+        # Multiple entries at same timestamp - keep unique app+window combinations
+        seen = set()
+        for entry in ts_entries:
+            key = (entry.get("app", ""), entry.get("window_title", ""))
+            if key not in seen:
+                seen.add(key)
+                deduplicated.append(entry)
+
+    return deduplicated
+
+
 def group_entries(entries: list[dict]) -> list[dict]:
     """
     Group consecutive entries with same app/window.
@@ -258,6 +294,73 @@ def summarize_by_time_period(groups: list[dict]) -> dict[str, list]:
     return periods
 
 
+def extract_work_context(ocr_text: str, app: str) -> str:
+    """Extract meaningful work context from OCR text."""
+    if not ocr_text:
+        return ""
+
+    # Clean up OCR text - remove excessive whitespace
+    text = " ".join(ocr_text.split())
+
+    # For development apps, try to extract file/project names
+    dev_indicators = []
+
+    # Look for file extensions
+    import re
+    file_patterns = re.findall(r'[\w\-]+\.(py|js|ts|tsx|jsx|md|json|yaml|yml|html|css|swift|go|rs|java|rb|sh)', text, re.IGNORECASE)
+    if file_patterns:
+        dev_indicators.extend([f for f in file_patterns[:5]])
+
+    # Look for project/folder names
+    project_patterns = re.findall(r'(?:Explorer|explorer|PROJECT|Project|src|docs|components?|pages?|api|lib)\s*[>›]\s*([\w\-]+)', text)
+    if project_patterns:
+        dev_indicators.extend(project_patterns[:3])
+
+    # Look for git-related
+    git_patterns = re.findall(r'(commit|branch|merge|pull|push|git\s+\w+)', text, re.IGNORECASE)
+    if git_patterns:
+        dev_indicators.extend(git_patterns[:2])
+
+    context_parts = []
+    if dev_indicators:
+        context_parts.append(f"[作業ファイル/プロジェクト: {', '.join(set(dev_indicators))}]")
+
+    # Add truncated OCR for context
+    context_parts.append(text[:300])
+
+    return " ".join(context_parts)
+
+
+def group_by_app_with_context(groups: list[dict]) -> dict[str, list]:
+    """Group activities by app with detailed context."""
+    app_contexts = {}
+
+    for group in groups:
+        app = group["app"]
+        if app not in app_contexts:
+            app_contexts[app] = {
+                "total_minutes": 0,
+                "sessions": [],
+                "window_titles": set(),
+                "work_contexts": []
+            }
+
+        app_contexts[app]["total_minutes"] += group["count"]
+        app_contexts[app]["window_titles"].add(group.get("window_title", "")[:80])
+
+        # Extract context from OCR samples
+        for ocr in group.get("ocr_samples", []):
+            if ocr:
+                context = extract_work_context(ocr, app)
+                if context and len(app_contexts[app]["work_contexts"]) < 5:
+                    app_contexts[app]["work_contexts"].append({
+                        "time": group["start_time"][:16],
+                        "context": context[:400]
+                    })
+
+    return app_contexts
+
+
 def prepare_api_payload(date_str: str, groups: list[dict], score: dict, periods: dict, app_times: dict) -> str:
     """Prepare summarized data for Claude API."""
     lines = [
@@ -272,17 +375,32 @@ def prepare_api_payload(date_str: str, groups: list[dict], score: dict, periods:
     for app, minutes in sorted_apps:
         lines.append(f"- {app}: {minutes} min")
 
+    # Detailed work context by app
+    app_contexts = group_by_app_with_context(groups)
+    lines.extend(["", "## Detailed Work Context by App:"])
+
+    for app, minutes in sorted_apps[:7]:  # Top 7 apps with details
+        if app in app_contexts:
+            ctx = app_contexts[app]
+            lines.append(f"\n### {app} ({minutes} min)")
+
+            # Window titles give context
+            titles = [t for t in ctx["window_titles"] if t][:3]
+            if titles:
+                lines.append(f"ウィンドウ: {', '.join(titles)}")
+
+            # Work contexts from OCR
+            if ctx["work_contexts"]:
+                lines.append("作業内容（OCRより）:")
+                for wc in ctx["work_contexts"][:3]:
+                    lines.append(f"  - [{wc['time']}] {wc['context']}")
+
     lines.extend(["", "## Activities by Time Period:"])
     for period, activities in periods.items():
         if activities:
             lines.append(f"\n### {period.capitalize()}:")
-            for act in activities[:10]:  # Limit per period
+            for act in activities[:8]:
                 lines.append(f"- {act}")
-
-    lines.extend(["", "## Activity Groups (sample):"])
-    for group in groups[:20]:  # Limit groups
-        sample_text = group["ocr_samples"][0][:200] if group["ocr_samples"] else ""
-        lines.append(f"- {group['start_time'][:16]} {group['app']}: {sample_text}...")
 
     return "\n".join(lines)
 
@@ -410,12 +528,14 @@ def main():
     print(f"Generating report for: {target_date}")
 
     # Load entries
-    entries = load_log_file(target_date)
-    if not entries:
+    raw_entries = load_log_file(target_date)
+    if not raw_entries:
         print(f"No log entries found for {target_date}")
         sys.exit(1)
 
-    print(f"Loaded {len(entries)} entries")
+    # Deduplicate entries from multiple monitors
+    entries = deduplicate_entries(raw_entries)
+    print(f"Loaded {len(raw_entries)} entries, {len(entries)} after deduplication")
 
     # Process
     groups = group_entries(entries)

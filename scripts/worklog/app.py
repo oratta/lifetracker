@@ -126,8 +126,30 @@ class WorklogApp(rumps.App):
         self.capture_thread = None
         self.last_capture_time = None
 
+        # Window process tracking
+        self._settings_process = None
+        self._report_process = None
+
         # Build menu
         self._build_menu()
+
+    def _is_process_running(self, process):
+        """Check if a subprocess is still running."""
+        if process is None:
+            return False
+        return process.poll() is None
+
+    def _activate_window(self, window_title):
+        """Activate an existing window by title using AppleScript."""
+        script = f'''
+        tell application "System Events"
+            set frontmost of (first process whose name contains "Python") to true
+        end tell
+        '''
+        try:
+            subprocess.run(["osascript", "-e", script], capture_output=True, timeout=2)
+        except Exception:
+            pass
 
     def _build_menu(self):
         """Build the menu structure."""
@@ -242,17 +264,38 @@ class WorklogApp(rumps.App):
 
     @rumps.clicked("期間指定でレポート生成...")
     def generate_period_report(self, _):
-        """Generate report for a specific date (placeholder for future UI)."""
-        # For now, show a simple dialog
-        # In the future, this will open a pywebview date picker
-        self._show_notification("未実装", "期間指定機能は設定ウィンドウから利用できます")
+        """Open report generation window with date picker."""
+        # Check if report window is already open
+        if self._is_process_running(self._report_process):
+            self._activate_window("レポート")
+            return
+
+        try:
+            # Launch report window in separate process (pywebview needs main thread)
+            api_path = SCRIPT_DIR / "ui" / "api.py"
+            self._report_process = subprocess.Popen(
+                [sys.executable, str(api_path), "--report"],
+                cwd=str(SCRIPT_DIR)
+            )
+        except Exception as e:
+            print(f"Failed to open report window: {e}")
+            self._show_notification("エラー", "レポート生成ウィンドウを開けませんでした")
 
     @rumps.clicked("設定を開く")
     def open_settings(self, _):
-        """Open settings window using pywebview."""
+        """Open settings window in separate process."""
+        # Check if settings window is already open
+        if self._is_process_running(self._settings_process):
+            self._activate_window("設定")
+            return
+
         try:
-            from ui.api import show_settings_window_async
-            show_settings_window_async()
+            # Launch settings window in separate process (pywebview needs main thread)
+            api_path = SCRIPT_DIR / "ui" / "api.py"
+            self._settings_process = subprocess.Popen(
+                [sys.executable, str(api_path)],
+                cwd=str(SCRIPT_DIR)
+            )
         except Exception as e:
             print(f"Failed to open settings window: {e}")
             # Fallback: open config.json in default editor

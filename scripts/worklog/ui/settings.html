@@ -86,11 +86,16 @@
             </section>
         </main>
 
+        <!-- Toast notification -->
+        <div class="toast" id="toast">
+            <span class="toast-message" id="toast-message"></span>
+        </div>
+
         <footer>
             <div class="button-group">
                 <button type="button" class="secondary" onclick="resetToDefaults()">デフォルトに戻す</button>
-                <button type="button" class="secondary" onclick="cancel()">キャンセル</button>
-                <button type="button" class="primary" onclick="saveSettings()">保存</button>
+                <button type="button" class="secondary" onclick="closeWindow()">閉じる</button>
+                <button type="button" class="primary" onclick="saveSettings()" id="save-btn" disabled>保存</button>
             </div>
         </footer>
     </div>

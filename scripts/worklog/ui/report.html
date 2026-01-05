@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>レポート生成</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* Report-specific styles */
+        .date-picker-group {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .date-picker-group input[type="date"] {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 13px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .date-picker-group input[type="date"]:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.2);
+        }
+
+        .date-picker-group span {
+            color: var(--text-secondary);
+        }
+
+        .quick-select {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .quick-select button {
+            padding: 6px 12px;
+            font-size: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-select button:hover {
+            background: var(--bg-primary);
+            border-color: var(--accent-color);
+        }
+
+        .quick-select button.active {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        /* Progress section */
+        .progress-section {
+            display: none;
+        }
+
+        .progress-section.visible {
+            display: block;
+        }
+
+        .progress-bar-container {
+            background: var(--border-color);
+            border-radius: 4px;
+            height: 8px;
+            overflow: hidden;
+            margin: 12px 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--accent-color);
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .progress-bar.indeterminate {
+            width: 30%;
+            animation: indeterminate 1.5s infinite ease-in-out;
+        }
+
+        @keyframes indeterminate {
+            0% {
+                transform: translateX(-100%);
+            }
+            100% {
+                transform: translateX(400%);
+            }
+        }
+
+        .progress-status {
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        .progress-log {
+            margin-top: 12px;
+            padding: 12px;
+            background: #1d1d1f;
+            border-radius: 6px;
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            line-height: 1.6;
+            color: #a0a0a0;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .progress-log .log-entry {
+            margin-bottom: 4px;
+        }
+
+        .progress-log .log-entry.success {
+            color: var(--success-color);
+        }
+
+        .progress-log .log-entry.error {
+            color: var(--danger-color);
+        }
+
+        /* Result section */
+        .result-section {
+            display: none;
+        }
+
+        .result-section.visible {
+            display: block;
+        }
+
+        .result-success {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .result-success .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .result-success h3 {
+            color: var(--success-color);
+            margin-bottom: 8px;
+        }
+
+        .result-success p {
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .result-success .file-path {
+            margin-top: 12px;
+            padding: 8px 12px;
+            background: var(--bg-primary);
+            border-radius: 6px;
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            color: var(--text-primary);
+            word-break: break-all;
+        }
+
+        .result-error {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .result-error .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .result-error h3 {
+            color: var(--danger-color);
+            margin-bottom: 8px;
+        }
+
+        .result-error p {
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .result-error .error-details {
+            margin-top: 12px;
+            padding: 12px;
+            background: #1d1d1f;
+            border-radius: 6px;
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            color: var(--danger-color);
+            text-align: left;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        /* Actions */
+        .result-actions {
+            margin-top: 16px;
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .result-actions button {
+            padding: 8px 16px;
+            font-size: 13px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        /* Container adjustments */
+        .container {
+            min-height: auto;
+        }
+
+        footer {
+            margin-top: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>レポート生成</h1>
+        </header>
+
+        <main>
+            <!-- Date Selection Section -->
+            <section class="settings-section" id="date-section">
+                <h2>期間選択</h2>
+
+                <div class="setting-item">
+                    <label>日付範囲</label>
+                    <div class="date-picker-group">
+                        <input type="date" id="start-date">
+                        <span>〜</span>
+                        <input type="date" id="end-date">
+                    </div>
+                    <span class="hint">レポートを生成する日付範囲を選択してください</span>
+                </div>
+
+                <div class="setting-item">
+                    <label>クイック選択</label>
+                    <div class="quick-select">
+                        <button type="button" onclick="selectToday()">今日</button>
+                        <button type="button" onclick="selectYesterday()">昨日</button>
+                        <button type="button" onclick="selectThisWeek()">今週</button>
+                        <button type="button" onclick="selectLastWeek()">先週</button>
+                        <button type="button" onclick="selectThisMonth()">今月</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Progress Section -->
+            <section class="settings-section progress-section" id="progress-section">
+                <h2>生成中...</h2>
+
+                <div class="progress-bar-container">
+                    <div class="progress-bar indeterminate" id="progress-bar"></div>
+                </div>
+
+                <p class="progress-status" id="progress-status">レポートを生成しています...</p>
+
+                <div class="progress-log" id="progress-log"></div>
+            </section>
+
+            <!-- Result Section -->
+            <section class="settings-section result-section" id="result-section">
+                <!-- Success state -->
+                <div class="result-success" id="result-success" style="display: none;">
+                    <div class="icon">✅</div>
+                    <h3>レポート生成完了</h3>
+                    <p>レポートが正常に生成されました</p>
+                    <div class="file-path" id="result-file-path"></div>
+                    <div class="result-actions">
+                        <button type="button" class="secondary" onclick="openReport()">レポートを開く</button>
+                        <button type="button" class="secondary" onclick="openFolder()">フォルダを開く</button>
+                        <button type="button" class="primary" onclick="generateAnother()">別の日を生成</button>
+                    </div>
+                </div>
+
+                <!-- Error state -->
+                <div class="result-error" id="result-error" style="display: none;">
+                    <div class="icon">❌</div>
+                    <h3>エラーが発生しました</h3>
+                    <p id="error-message">レポートの生成に失敗しました</p>
+                    <div class="error-details" id="error-details"></div>
+                    <div class="result-actions">
+                        <button type="button" class="secondary" onclick="generateAnother()">やり直す</button>
+                        <button type="button" class="primary" onclick="closeWindow()">閉じる</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer id="footer-actions">
+            <div class="button-group">
+                <button type="button" class="secondary" onclick="closeWindow()">キャンセル</button>
+                <button type="button" class="primary" onclick="generateReport()" id="generate-btn">生成</button>
+            </div>
+        </footer>
+    </div>
+
+    <script src="report.js"></script>
+</body>
+</html>

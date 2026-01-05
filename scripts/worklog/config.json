@@ -1,15 +1,16 @@
 {
   "capture": {
-    "interval_seconds": 60,
+    "interval_seconds": 90,
     "day_boundary_hour": 3,
     "screenshot_retention_days": 3,
     "exclude_apps": []
   },
   "paths": {
+    "report_save_path": "/Users/oratta/Dropbox/Application/Obsidian/oratta2025/01 - DAILY/PCWorkLog",
     "obsidian_vault": "/Users/oratta/Dropbox/Application/Obsidian/oratta2025",
     "obsidian_report_dir": "90 - LLM/worklog-reports"
   },
   "report": {
-    "prompt_template": "Based on this work log summary, write a brief daily report in Japanese.\n\nFormat:\n## 作業サマリー\n(Summarize the main work done in 2-3 sentences)\n\n## 作業リスト\n(List major tasks/activities from the log)\n\n## 使用ツール・アプリ\n(List main applications used)\n\nKeep the report concise and focused on productive activities.\nWork log:\n{work_log}"
+    "prompt_template": "以下のワークログに基づいて、日本語で日報を作成してください。\n\n## 分析のポイント\n- 「Detailed Work Context by App」セクションのOCRデータから、具体的に何の作業をしていたか推測してください\n- ファイル名、プロジェクト名、ウィンドウタイトルから作業内容を特定してください\n- 単なる「アプリを使った」ではなく「何を作業した」かを記述してください\n\n## 出力フォーマット\n\n### 今日の成果\n- 具体的なタスクや成果物を記載（例：「LifeTrackerプロジェクトのUI実装」「tasks.mdの更新」など）\n- OCRから読み取れるファイル名やプロジェクト名を活用\n- 小さな進捗でもポジティブに捉えて記載\n\n### 作業の詳細\n- 各プロジェクト/タスクごとに何をしたか\n- コーディング、ドキュメント作成、調査など作業の種類\n- 具体的なファイルや機能があれば明記\n\n### 作業時間の分析\n- 総作業時間と主要な作業の内訳\n- 最も集中して取り組んだ作業とその時間帯\n- 開発作業 vs その他の作業の比率\n\n### 良かった点\n- 今日うまくいったこと、効率的だったこと\n- 集中できた時間帯や要因\n- 新しく学んだこと・発見\n\n### 改善できる点\n- 時間を取られすぎた作業があれば指摘\n- 中断が多かった場合はその原因\n- より効率化できそうなポイント\n\n### 明日への申し送り\n- 継続中のタスクや次にやるべきこと\n- 今日の気づきを活かすためのアクション\n- 明日の優先事項の提案\n\n## 注意事項\n- ポジティブなトーンで記述し、モチベーションを高める内容にする\n- 批判的になりすぎず、建設的なフィードバックを心がける\n- 具体的な数値（時間、件数など）を含めて客観性を持たせる\n- 簡潔に、要点を絞って記載する\n\nワークログ:\n{work_log}"
   }
 }
