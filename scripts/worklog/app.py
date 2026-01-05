@@ -22,6 +22,94 @@ from config import get_config, SCRIPT_DIR, LOGS_DIR, SCREENSHOTS_DIR
 # Load configuration
 _config = get_config()
 
+# App bundle path (when running as bundled app)
+APP_BUNDLE_NAME = "Worklog.app"
+
+
+def is_bundled_app() -> bool:
+    """Check if running as PyInstaller bundled app."""
+    return getattr(sys, 'frozen', False)
+
+
+def get_app_path() -> str:
+    """Get the application path for login item."""
+    if is_bundled_app():
+        # Running as bundled app - get the .app bundle path
+        # sys.executable points to the binary inside the bundle
+        exe_path = Path(sys.executable)
+        # Navigate up to the .app bundle
+        for parent in exe_path.parents:
+            if parent.suffix == '.app':
+                return str(parent)
+        return str(exe_path)
+    else:
+        # Development mode - return script path
+        return str(SCRIPT_DIR / "app.py")
+
+
+def is_login_item() -> bool:
+    """Check if app is in login items."""
+    app_path = get_app_path()
+    script = f'''
+    tell application "System Events"
+        set loginItems to name of every login item
+        return loginItems contains "{Path(app_path).stem}"
+    end tell
+    '''
+    try:
+        result = subprocess.run(
+            ["osascript", "-e", script],
+            capture_output=True,
+            text=True,
+            timeout=5
+        )
+        return result.stdout.strip().lower() == "true"
+    except Exception:
+        return False
+
+
+def add_login_item() -> bool:
+    """Add app to login items."""
+    app_path = get_app_path()
+    if not is_bundled_app():
+        return False  # Only works for bundled apps
+
+    script = f'''
+    tell application "System Events"
+        make login item at end with properties {{path:"{app_path}", hidden:false}}
+    end tell
+    '''
+    try:
+        result = subprocess.run(
+            ["osascript", "-e", script],
+            capture_output=True,
+            timeout=5
+        )
+        return result.returncode == 0
+    except Exception:
+        return False
+
+
+def remove_login_item() -> bool:
+    """Remove app from login items."""
+    app_path = get_app_path()
+    app_name = Path(app_path).stem
+
+    script = f'''
+    tell application "System Events"
+        delete login item "{app_name}"
+    end tell
+    '''
+    try:
+        result = subprocess.run(
+            ["osascript", "-e", script],
+            capture_output=True,
+            timeout=5
+        )
+        return result.returncode == 0
+    except Exception:
+        return False
+
 
 class WorklogApp(rumps.App):
     """Worklog Control Panel menu bar application."""
@@ -43,6 +131,9 @@ class WorklogApp(rumps.App):
 
     def _build_menu(self):
         """Build the menu structure."""
+        # Check login item status
+        login_item_title = "✓ ログイン時に起動" if is_login_item() else "ログイン時に起動"
+
         self.menu = [
             rumps.MenuItem("ステータス: 停止中", callback=None),
             None,  # Separator
@@ -53,6 +144,7 @@ class WorklogApp(rumps.App):
             None,  # Separator
             rumps.MenuItem("設定を開く", callback=self.open_settings),
             rumps.MenuItem("ログフォルダを開く", callback=self.open_logs_folder),
+            rumps.MenuItem(login_item_title, callback=self.toggle_login_item),
             None,  # Separator
             rumps.MenuItem("終了", callback=self.quit_app),
         ]
@@ -168,6 +260,28 @@ class WorklogApp(rumps.App):
         """Open logs folder in Finder."""
         LOGS_DIR.mkdir(parents=True, exist_ok=True)
         subprocess.run(["open", str(LOGS_DIR)])
+
+    def toggle_login_item(self, sender):
+        """Toggle login item status."""
+        if not is_bundled_app():
+            self._show_notification(
+                "開発モード",
+                "ログイン項目機能はアプリをビルド後に利用できます"
+            )
+            return
+
+        if is_login_item():
+            if remove_login_item():
+                sender.title = "ログイン時に起動"
+                self._show_notification("ログイン項目", "ログイン項目から削除しました")
+            else:
+                self._show_notification("エラー", "ログイン項目の削除に失敗しました")
+        else:
+            if add_login_item():
+                sender.title = "✓ ログイン時に起動"
+                self._show_notification("ログイン項目", "ログイン項目に追加しました")
+            else:
+                self._show_notification("エラー", "ログイン項目の追加に失敗しました")
 
     @rumps.clicked("終了")
     def quit_app(self, _):
