@@ -347,7 +347,10 @@ def run_daemon_mode():
 
 
 if __name__ == "__main__":
-    if "--daemon" in sys.argv:
+    # If running as bundled app (PyInstaller), default to daemon mode
+    if getattr(sys, 'frozen', False):
+        run_daemon_mode()
+    elif "--daemon" in sys.argv:
         run_daemon_mode()
     else:
         main()
