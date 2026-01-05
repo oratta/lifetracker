@@ -36,8 +36,7 @@ DEFAULT_CONFIG = {
         "exclude_apps": []
     },
     "paths": {
-        "obsidian_vault": "/Users/oratta/Dropbox/Application/Obsidian/oratta2025",
-        "obsidian_report_dir": "90 - LLM/worklog-reports"
+        "report_save_path": "/Users/oratta/Dropbox/Application/Obsidian/oratta2025/90 - LLM/worklog-reports"
     },
     "report": {
         "prompt_template": """Based on this work log summary, write a brief daily report in Japanese.
@@ -182,12 +181,18 @@ class Config:
         return self.get("capture.exclude_apps", [])
 
     @property
-    def obsidian_vault_path(self) -> str:
-        return self.get("paths.obsidian_vault", "")
-
-    @property
-    def obsidian_report_dir(self) -> str:
-        return self.get("paths.obsidian_report_dir", "")
+    def report_save_path(self) -> str:
+        """Get report save path, with backwards compatibility."""
+        # Try new format first
+        path = self.get("paths.report_save_path", "")
+        if path:
+            return path
+        # Fall back to old format (vault + dir)
+        vault = self.get("paths.obsidian_vault", "")
+        report_dir = self.get("paths.obsidian_report_dir", "")
+        if vault and report_dir:
+            return f"{vault}/{report_dir}"
+        return ""
 
     @property
     def report_prompt_template(self) -> str:

@@ -24,13 +24,11 @@ _config = get_config()
 REPORTS_DIR = SCRIPT_DIR / "reports"
 
 
-def get_obsidian_report_path() -> Path | None:
-    """Get Obsidian report directory path from config."""
-    vault_path = _config.obsidian_vault_path
-    report_dir = _config.obsidian_report_dir
-
-    if vault_path:
-        return Path(vault_path) / report_dir
+def get_report_save_path() -> Path | None:
+    """Get report save path from config."""
+    path = _config.report_save_path
+    if path:
+        return Path(path)
     return None
 
 # Development tool patterns (for scoring)
@@ -456,14 +454,14 @@ def main():
 
     print(f"Report saved to: {report_file}")
 
-    # Also save to Obsidian if configured
-    obsidian_path = get_obsidian_report_path()
-    if obsidian_path:
-        obsidian_path.mkdir(parents=True, exist_ok=True)
-        obsidian_file = obsidian_path / f"{target_date}.md"
-        with open(obsidian_file, "w", encoding="utf-8") as f:
+    # Also save to configured report path if set
+    report_path = get_report_save_path()
+    if report_path:
+        report_path.mkdir(parents=True, exist_ok=True)
+        external_file = report_path / f"{target_date}.md"
+        with open(external_file, "w", encoding="utf-8") as f:
             f.write(report)
-        print(f"Report also saved to Obsidian: {obsidian_file}")
+        print(f"Report also saved to: {external_file}")
 
 
 if __name__ == "__main__":

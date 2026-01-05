@@ -249,11 +249,15 @@ class WorklogApp(rumps.App):
 
     @rumps.clicked("設定を開く")
     def open_settings(self, _):
-        """Open settings window."""
-        # Placeholder for pywebview settings window
-        # For now, open config.json in default editor
-        config_path = SCRIPT_DIR / "config.json"
-        subprocess.run(["open", str(config_path)])
+        """Open settings window using pywebview."""
+        try:
+            from ui.api import show_settings_window_async
+            show_settings_window_async()
+        except Exception as e:
+            print(f"Failed to open settings window: {e}")
+            # Fallback: open config.json in default editor
+            config_path = SCRIPT_DIR / "config.json"
+            subprocess.run(["open", str(config_path)])
 
     @rumps.clicked("ログフォルダを開く")
     def open_logs_folder(self, _):
