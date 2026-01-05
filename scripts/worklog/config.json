@@ -1,6 +1,6 @@
 {
   "capture": {
-    "interval_seconds": 90,
+    "interval_seconds": 80,
     "day_boundary_hour": 3,
     "screenshot_retention_days": 3,
     "exclude_apps": []

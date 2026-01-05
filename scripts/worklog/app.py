@@ -111,6 +111,29 @@ def remove_login_item() -> bool:
         return False
 
 
+def check_screen_recording_permission() -> bool:
+    """
+    Check if screen recording permission is granted.
+    Returns True if permission is granted, False otherwise.
+    """
+    import tempfile
+    try:
+        # Try to capture a small screenshot - if permission denied, it will fail or be empty
+        with tempfile.NamedTemporaryFile(suffix=".jpg", delete=True) as tmp:
+            result = subprocess.run(
+                ["/usr/sbin/screencapture", "-x", "-t", "jpg", "-D", "1", tmp.name],
+                capture_output=True,
+                timeout=5
+            )
+            # Check if file was created and has content
+            if result.returncode == 0 and os.path.exists(tmp.name):
+                size = os.path.getsize(tmp.name)
+                return size > 0
+    except Exception:
+        pass
+    return False
+
+
 class WorklogApp(rumps.App):
     """Worklog Control Panel menu bar application."""
 
@@ -216,6 +239,18 @@ class WorklogApp(rumps.App):
             sender.title = "キャプチャ開始"
             self._update_status()
         else:
+            # Check screen recording permission first
+            if not check_screen_recording_permission():
+                self._show_notification(
+                    "権限が必要です",
+                    "システム設定 > プライバシーとセキュリティ > 画面収録 で Worklog を許可してください"
+                )
+                # Open System Settings to the right pane
+                subprocess.run([
+                    "open", "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
+                ])
+                return
+
             # Start capture
             self.capture_running = True
             sender.title = "キャプチャ停止"
