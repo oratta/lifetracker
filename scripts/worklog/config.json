@@ -1,0 +1,15 @@
+{
+  "capture": {
+    "interval_seconds": 60,
+    "day_boundary_hour": 3,
+    "screenshot_retention_days": 3,
+    "exclude_apps": []
+  },
+  "paths": {
+    "obsidian_vault": "/Users/oratta/Dropbox/Application/Obsidian/oratta2025",
+    "obsidian_report_dir": "90 - LLM/worklog-reports"
+  },
+  "report": {
+    "prompt_template": "Based on this work log summary, write a brief daily report in Japanese.\n\nFormat:\n## 作業サマリー\n(Summarize the main work done in 2-3 sentences)\n\n## 作業リスト\n(List major tasks/activities from the log)\n\n## 使用ツール・アプリ\n(List main applications used)\n\nKeep the report concise and focused on productive activities.\nWork log:\n{work_log}"
+  }
+}

@@ -15,32 +15,19 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
 
-# Configuration - use script directory as base
-SCRIPT_DIR = Path(__file__).parent.resolve()
-CONFIG_FILE = SCRIPT_DIR / "config.env"
-LOGS_DIR = SCRIPT_DIR / "logs"
+# Configuration module
+from config import get_config, SCRIPT_DIR, LOGS_DIR
+
+# Load configuration
+_config = get_config()
+
 REPORTS_DIR = SCRIPT_DIR / "reports"
-DAY_BOUNDARY_HOUR = 3
-
-
-def load_config() -> dict:
-    """Load configuration from config.env file."""
-    config = {}
-    if CONFIG_FILE.exists():
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    key, value = line.split("=", 1)
-                    config[key.strip()] = value.strip()
-    return config
 
 
 def get_obsidian_report_path() -> Path | None:
     """Get Obsidian report directory path from config."""
-    config = load_config()
-    vault_path = config.get("OBSIDIAN_VAULT_PATH")
-    report_dir = config.get("OBSIDIAN_REPORT_DIR", "worklog-reports")
+    vault_path = _config.obsidian_vault_path
+    report_dir = _config.obsidian_report_dir
 
     if vault_path:
         return Path(vault_path) / report_dir
@@ -59,10 +46,10 @@ DEV_APPS = {
 
 
 def get_logical_date(dt: datetime = None) -> str:
-    """Calculate logical date based on 3 AM boundary."""
+    """Calculate logical date based on configurable day boundary."""
     if dt is None:
         dt = datetime.now()
-    if dt.hour < DAY_BOUNDARY_HOUR:
+    if dt.hour < _config.day_boundary_hour:
         dt = dt - timedelta(days=1)
     return dt.strftime("%Y%m%d")
 
@@ -197,7 +184,7 @@ def calculate_productivity_score(entries: list[dict], groups: list[dict]) -> dic
     for entry in entries:
         try:
             ts = datetime.fromisoformat(entry.get("timestamp", ""))
-            if ts.hour >= 23 or ts.hour < DAY_BOUNDARY_HOUR:
+            if ts.hour >= 23 or ts.hour < _config.day_boundary_hour:
                 late_entries += 1
         except:
             pass
@@ -304,15 +291,9 @@ def prepare_api_payload(date_str: str, groups: list[dict], score: dict, periods:
 
 def generate_report_with_api(payload: str, date_str: str) -> str:
     """Generate report narrative using Claude Code CLI."""
-    prompt = f"""Based on this work log summary, write a brief daily report in Japanese.
-Include:
-1. Overall summary of the day (2-3 sentences)
-2. Key activities and accomplishments
-3. Suggestions for improvement (if any)
-
-Keep it concise and actionable. Output ONLY the report text, no explanations.
-
-{payload}"""
+    # Use prompt template from config
+    prompt_template = _config.report_prompt_template
+    prompt = prompt_template.format(work_log=payload)
 
     # Use absolute path for launchd compatibility
     claude_path = "/Users/oratta/.volta/tools/image/node/22.7.0/bin/claude"

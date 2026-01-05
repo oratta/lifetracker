@@ -3,7 +3,7 @@
 worklog_capture.py - Screenshot capture and OCR for work logging
 
 Captures screenshots from all displays, extracts text via OCR,
-and saves to JSONL log files. Uses 3 AM as the day boundary.
+and saves to JSONL log files. Uses configurable day boundary (default 3 AM).
 """
 
 import json
@@ -24,60 +24,21 @@ except ImportError:
     print("Error: ocrmac not installed. Run: pip install ocrmac")
     exit(1)
 
+# Configuration module
+from config import get_config, SCRIPT_DIR, LOGS_DIR, SCREENSHOTS_DIR
 
-def get_base_dir() -> Path:
-    """
-    Get base directory for worklog files.
-    Handles both normal Python and PyInstaller bundled execution.
-    """
-    # Check if running as PyInstaller bundle
-    if getattr(sys, 'frozen', False):
-        # Running as bundled app - use fixed path
-        return Path("/Users/oratta/Dropbox/WorkSpace/00_IndieDev/LifeTracker/LifeTracker-ver0.1.0/scripts/worklog")
-    else:
-        # Running as normal Python script
-        return Path(__file__).parent.resolve()
-
-
-# Configuration - use script directory as base
-SCRIPT_DIR = get_base_dir()
-CONFIG_FILE = SCRIPT_DIR / "config.env"
-LOGS_DIR = SCRIPT_DIR / "logs"
-SCREENSHOTS_DIR = SCRIPT_DIR / "screenshots"
-DAY_BOUNDARY_HOUR = 3  # 3 AM
-DEFAULT_SCREENSHOT_RETENTION_DAYS = 3
-
-
-def load_config() -> dict:
-    """Load configuration from config.env file."""
-    config = {}
-    if CONFIG_FILE.exists():
-        with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    key, value = line.split("=", 1)
-                    config[key.strip()] = value.strip()
-    return config
-
-
-def get_screenshot_retention_days() -> int:
-    """Get screenshot retention days from config."""
-    config = load_config()
-    try:
-        return int(config.get("SCREENSHOT_RETENTION_DAYS", DEFAULT_SCREENSHOT_RETENTION_DAYS))
-    except ValueError:
-        return DEFAULT_SCREENSHOT_RETENTION_DAYS
+# Load configuration
+_config = get_config()
 
 
 def get_logical_date() -> str:
     """
-    Calculate logical date based on 3 AM boundary.
-    Before 3 AM -> previous day's date
-    After 3 AM -> current day's date
+    Calculate logical date based on configurable day boundary.
+    Before boundary hour -> previous day's date
+    After boundary hour -> current day's date
     """
     now = datetime.now()
-    if now.hour < DAY_BOUNDARY_HOUR:
+    if now.hour < _config.day_boundary_hour:
         logical_date = now - timedelta(days=1)
     else:
         logical_date = now
@@ -206,7 +167,7 @@ def save_screenshot(tmp_path: str, display_id: int, timestamp: str) -> str | Non
 
 def cleanup_old_screenshots():
     """Delete screenshots older than retention period."""
-    retention_days = get_screenshot_retention_days()
+    retention_days = _config.screenshot_retention_days
     if retention_days <= 0:
         return
 
@@ -327,9 +288,10 @@ def run_daemon_mode():
     signal.signal(signal.SIGTERM, signal_handler)
     signal.signal(signal.SIGINT, signal_handler)
 
+    interval = _config.capture_interval
     print(f"[{datetime.now().isoformat()[:19]}] Starting Worklog Capture Daemon...")
     print(f"  Base directory: {SCRIPT_DIR}")
-    print(f"  Capture interval: 60 seconds")
+    print(f"  Capture interval: {interval} seconds")
 
     while running:
         try:
@@ -337,8 +299,8 @@ def run_daemon_mode():
         except Exception as e:
             print(f"[{datetime.now().isoformat()[:19]}] Capture error: {e}")
 
-        # Wait 60 seconds, checking for shutdown signal every second
-        for _ in range(60):
+        # Wait for configured interval, checking for shutdown signal every second
+        for _ in range(interval):
             if not running:
                 break
             time.sleep(1)
