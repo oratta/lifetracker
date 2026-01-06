@@ -35,6 +35,12 @@ DEFAULT_CONFIG = {
         "screenshot_retention_days": 3,
         "exclude_apps": []
     },
+    "idle_detection": {
+        "enabled": True,
+        "min_idle_minutes": 3,
+        "ocr_similarity_threshold": 0.95,
+        "mtg_apps": ["zoom.us", "Zoom", "Microsoft Teams", "Slack", "Discord", "FaceTime", "Google Meet", "Webex", "Skype"]
+    },
     "paths": {
         "report_save_path": "/Users/oratta/Dropbox/Application/Obsidian/oratta2025/90 - LLM/worklog-reports"
     },
@@ -229,6 +235,22 @@ class Config:
     @property
     def report_prompt_template(self) -> str:
         return self.get("report.prompt_template", "")
+
+    @property
+    def idle_detection_enabled(self) -> bool:
+        return self.get("idle_detection.enabled", True)
+
+    @property
+    def min_idle_minutes(self) -> int:
+        return self.get("idle_detection.min_idle_minutes", 3)
+
+    @property
+    def ocr_similarity_threshold(self) -> float:
+        return self.get("idle_detection.ocr_similarity_threshold", 0.95)
+
+    @property
+    def mtg_apps(self) -> list:
+        return self.get("idle_detection.mtg_apps", [])
 
     def to_dict(self) -> dict:
         """Return full configuration as dictionary."""

@@ -13,6 +13,7 @@ import subprocess
 import sys
 from collections import defaultdict
 from datetime import datetime, timedelta
+from difflib import SequenceMatcher
 from pathlib import Path
 
 # Configuration module
@@ -41,6 +42,256 @@ DEV_APPS = {
     "Docker", "Postman", "Insomnia",
     "Claude", "ChatGPT",
 }
+
+
+# =============================================================================
+# Idle Detection Functions
+# =============================================================================
+
+def text_similarity(text1: str, text2: str) -> float:
+    """Calculate similarity ratio between two OCR texts."""
+    if not text1 and not text2:
+        return 1.0  # Both empty = same
+    if not text1 or not text2:
+        return 0.0  # One empty = different
+    return SequenceMatcher(None, text1, text2).ratio()
+
+
+def is_mtg_app(app_name: str) -> bool:
+    """Check if the app is a meeting app (should skip idle detection)."""
+    mtg_apps = _config.mtg_apps
+    return app_name in mtg_apps
+
+
+def analyze_idle_periods(entries: list[dict]) -> tuple[list[dict], dict]:
+    """
+    Analyze entries to detect idle periods using OCR text comparison.
+    Returns:
+        - List of periods with state (working/idle/sleep)
+        - Summary stats
+    """
+    if not entries or not _config.idle_detection_enabled:
+        return [], {"idle_minutes": 0, "working_minutes": len(entries), "sleep_minutes": 0}
+
+    threshold = _config.ocr_similarity_threshold
+    min_idle_minutes = _config.min_idle_minutes
+    capture_interval = _config.capture_interval // 60  # Convert to minutes (approx)
+    if capture_interval < 1:
+        capture_interval = 1
+
+    # Group entries by timestamp for multi-monitor handling
+    by_timestamp = defaultdict(list)
+    for entry in entries:
+        ts = entry.get("timestamp", "")[:19]
+        by_timestamp[ts].append(entry)
+
+    sorted_timestamps = sorted(by_timestamp.keys())
+    periods = []
+    prev_ocr_texts = {}  # Store previous OCR by display
+
+    # First pass: determine raw state for each timestamp
+    raw_states = []
+    for i, ts in enumerate(sorted_timestamps):
+        ts_entries = by_timestamp[ts]
+
+        # Determine state for this timestamp
+        state = "working"
+        is_idle = True  # Assume idle until proven otherwise
+        has_mtg_app = False
+        has_valid_ocr = False  # Track if we have valid OCR to compare
+        all_ocr_empty = all(len(e.get("ocr_text", "")) == 0 for e in ts_entries)
+
+        # Check each display
+        for entry in ts_entries:
+            app = entry.get("app", "")
+            ocr_text = entry.get("ocr_text", "")
+            display_id = entry.get("display_id", 0)
+
+            # Check for MTG app
+            if is_mtg_app(app):
+                has_mtg_app = True
+
+            # Only compare if we have meaningful OCR text
+            if len(ocr_text) >= 10:
+                has_valid_ocr = True
+
+                # Compare with previous OCR for this display
+                if display_id in prev_ocr_texts and len(prev_ocr_texts.get(display_id, "")) >= 10:
+                    similarity = text_similarity(prev_ocr_texts[display_id], ocr_text)
+                    if similarity < threshold:
+                        is_idle = False  # Text changed = working
+
+            prev_ocr_texts[display_id] = ocr_text
+
+        # Determine preliminary state
+        if has_mtg_app:
+            state = "working"  # MTG apps always count as working
+        elif i == 0:
+            state = "working"  # First entry is always working
+        elif all_ocr_empty:
+            state = "maybe_sleep"  # Mark for second pass
+        elif not has_valid_ocr:
+            state = "working"  # Sparse OCR failure = assume working
+        elif is_idle:
+            state = "idle"
+        else:
+            state = "working"
+
+        raw_states.append({
+            "timestamp": ts,
+            "state": state,
+            "app": ts_entries[0].get("app", "") if ts_entries else "",
+            "duration_min": capture_interval
+        })
+
+    # Second pass: convert sustained "maybe_sleep" periods to "sleep"
+    # If 3+ consecutive entries have all_ocr_empty, it's likely sleep
+    min_sleep_entries = max(1, min_idle_minutes // capture_interval)
+    i = 0
+    while i < len(raw_states):
+        if raw_states[i]["state"] == "maybe_sleep":
+            # Count consecutive maybe_sleep
+            j = i
+            while j < len(raw_states) and raw_states[j]["state"] == "maybe_sleep":
+                j += 1
+            consecutive_count = j - i
+
+            if consecutive_count >= min_sleep_entries:
+                # Convert to sleep
+                for k in range(i, j):
+                    raw_states[k]["state"] = "sleep"
+            else:
+                # Too short, convert to working
+                for k in range(i, j):
+                    raw_states[k]["state"] = "working"
+            i = j
+        else:
+            i += 1
+
+    # Build periods list
+    for entry in raw_states:
+        periods.append(entry)
+
+    # Apply minimum idle duration filter
+    # Convert short idle periods to working
+    for i, period in enumerate(periods):
+        if period["state"] == "idle":
+            # Count consecutive idle periods
+            idle_count = 1
+            j = i + 1
+            while j < len(periods) and periods[j]["state"] == "idle":
+                idle_count += 1
+                j += 1
+
+            # If less than min_idle_minutes, convert to working
+            idle_duration = idle_count * capture_interval
+            if idle_duration < min_idle_minutes:
+                for k in range(i, j):
+                    periods[k]["state"] = "working"
+
+    # Merge consecutive same-state periods
+    merged_periods = []
+    for period in periods:
+        if merged_periods and merged_periods[-1]["state"] == period["state"]:
+            merged_periods[-1]["end_time"] = period["timestamp"]
+            merged_periods[-1]["duration_min"] += period["duration_min"]
+        else:
+            merged_periods.append({
+                "start_time": period["timestamp"],
+                "end_time": period["timestamp"],
+                "state": period["state"],
+                "duration_min": period["duration_min"]
+            })
+
+    # Calculate summary stats
+    stats = {
+        "working_minutes": sum(p["duration_min"] for p in merged_periods if p["state"] == "working"),
+        "idle_minutes": sum(p["duration_min"] for p in merged_periods if p["state"] == "idle"),
+        "sleep_minutes": sum(p["duration_min"] for p in merged_periods if p["state"] == "sleep"),
+    }
+
+    return merged_periods, stats
+
+
+def generate_timeline_markdown(periods: list[dict], date_str: str) -> str:
+    """Generate a text-based timeline for the Markdown report."""
+    if not periods:
+        return ""
+
+    lines = ["", "## Work Timeline", ""]
+
+    # Create hourly summary (6:00 - 26:00 / next day 2:00)
+    hour_states = {}
+    for hour in range(6, 27):  # 6:00 to 26:00 (2:00 next day)
+        hour_states[hour] = {"working": 0, "idle": 0, "sleep": 0}
+
+    for period in periods:
+        try:
+            start = datetime.fromisoformat(period["start_time"])
+            end = datetime.fromisoformat(period["end_time"])
+            state = period["state"]
+
+            # Distribute time across hours this period spans
+            current = start
+            while current <= end:
+                hour = current.hour
+                if hour < 6:
+                    hour += 24  # Normalize late night to 24-26
+
+                # Calculate minutes in this hour
+                hour_end = current.replace(minute=59, second=59, microsecond=999999)
+                if hour_end > end:
+                    hour_end = end
+                minutes_in_hour = max(1, int((hour_end - current).total_seconds() / 60))
+
+                if hour in hour_states:
+                    hour_states[hour][state] += minutes_in_hour
+
+                # Move to next hour
+                current = current.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+        except:
+            pass
+
+    # Generate timeline bar
+    lines.append("```")
+    lines.append("Hour  |06|07|08|09|10|11|12|13|14|15|16|17|18|19|20|21|22|23|00|01|02|")
+    lines.append("------|--|--|--|--|--|--|--|--|--|--|--|--|--|--|--|--|--|--|--|--|--|")
+
+    bar = "State |"
+    for hour in range(6, 27):
+        display_hour = hour if hour < 24 else hour - 24
+        states = hour_states.get(hour, {"working": 0, "idle": 0, "sleep": 0})
+
+        total = states["working"] + states["idle"] + states["sleep"]
+        if total == 0:
+            bar += "  |"  # No data
+        elif states["sleep"] > states["working"] and states["sleep"] > states["idle"]:
+            bar += "zz|"  # Sleep
+        elif states["idle"] > states["working"]:
+            bar += "--|"  # Idle
+        else:
+            bar += "##|"  # Working
+
+    lines.append(bar)
+    lines.append("```")
+
+    lines.append("")
+    lines.append("Legend: `##` = Working, `--` = Idle, `zz` = Sleep, `  ` = No data")
+    lines.append("")
+
+    # Summary stats
+    total_working = sum(p["duration_min"] for p in periods if p["state"] == "working")
+    total_idle = sum(p["duration_min"] for p in periods if p["state"] == "idle")
+    total_sleep = sum(p["duration_min"] for p in periods if p["state"] == "sleep")
+
+    lines.append("### Time Summary")
+    lines.append("")
+    lines.append(f"- **Working**: {total_working // 60}h {total_working % 60}m")
+    lines.append(f"- **Idle**: {total_idle // 60}h {total_idle % 60}m")
+    lines.append(f"- **Sleep/Away**: {total_sleep // 60}h {total_sleep % 60}m")
+    lines.append("")
+
+    return "\n".join(lines)
 
 
 def get_logical_date(dt: datetime = None) -> str:
@@ -433,18 +684,45 @@ def generate_report_with_api(payload: str, date_str: str) -> str:
         return f"Error generating report: {e}"
 
 
+def get_data_time_range(entries: list[dict]) -> tuple[str, str]:
+    """Get the time range of log entries."""
+    if not entries:
+        return "", ""
+
+    timestamps = [e.get("timestamp", "") for e in entries if e.get("timestamp")]
+    if not timestamps:
+        return "", ""
+
+    timestamps.sort()
+    return timestamps[0], timestamps[-1]
+
+
 def generate_markdown_report(date_str: str, entries: list[dict], groups: list[dict],
                              score: dict, periods: dict, app_times: dict,
-                             ai_narrative: str) -> str:
+                             ai_narrative: str, idle_periods: list[dict] = None,
+                             generated_at: datetime = None) -> str:
     """Generate final Markdown report."""
+    if generated_at is None:
+        generated_at = datetime.now()
+
     # Format date for display
     try:
         display_date = datetime.strptime(date_str, "%Y%m%d").strftime("%Y年%m月%d日")
     except:
         display_date = date_str
 
+    # Get data time range
+    first_entry, last_entry = get_data_time_range(entries)
+
     lines = [
         f"# Daily Report - {display_date}",
+        "",
+        "## Report Info",
+        "",
+        f"- **Generated**: {generated_at.strftime('%Y-%m-%d %H:%M:%S')}",
+        f"- **Data Range**: {first_entry[:16] if first_entry else 'N/A'} ~ {last_entry[:16] if last_entry else 'N/A'}",
+        "",
+        "---",
         "",
         f"## Productivity Score: {score['score']}/100 - {score['label']}",
         "",
@@ -481,6 +759,11 @@ def generate_markdown_report(date_str: str, entries: list[dict], groups: list[di
         else:
             lines.append(f"- **{app}**: {mins}m")
 
+    # Add timeline section if idle periods are available
+    if idle_periods:
+        timeline_section = generate_timeline_markdown(idle_periods, date_str)
+        lines.append(timeline_section)
+
     lines.extend(["", "## Activities by Time Period", ""])
 
     period_names = {
@@ -500,8 +783,7 @@ def generate_markdown_report(date_str: str, entries: list[dict], groups: list[di
 
     lines.extend([
         "---",
-        "",
-        f"*Generated at {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}*"
+        ""
     ])
 
     return "\n".join(lines)
@@ -545,6 +827,10 @@ def main():
     score = calculate_productivity_score(entries, groups)
     periods = summarize_by_time_period(groups)
 
+    # Analyze idle periods (use raw_entries to include all displays)
+    idle_periods, idle_stats = analyze_idle_periods(raw_entries)
+    print(f"Idle analysis: Working={idle_stats['working_minutes']}min, Idle={idle_stats['idle_minutes']}min, Sleep={idle_stats['sleep_minutes']}min")
+
     print(f"Score: {score['score']}/100 ({score['label']})")
 
     # Prepare API payload
@@ -560,14 +846,22 @@ def main():
     print("Generating AI summary...")
     ai_narrative = generate_report_with_api(payload, target_date)
 
+    # Generate timestamp for filename and report
+    generated_at = datetime.now()
+    timestamp_str = generated_at.strftime("%H%M%S")
+
     # Generate final report
     report = generate_markdown_report(
-        target_date, entries, groups, score, periods, app_times, ai_narrative
+        target_date, entries, groups, score, periods, app_times, ai_narrative, idle_periods,
+        generated_at=generated_at
     )
+
+    # Filename format: YYYYMMDD-HHMMSS.md
+    filename = f"{target_date}-{timestamp_str}.md"
 
     # Save report to default location
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    report_file = REPORTS_DIR / f"{target_date}.md"
+    report_file = REPORTS_DIR / filename
 
     with open(report_file, "w", encoding="utf-8") as f:
         f.write(report)
@@ -578,7 +872,7 @@ def main():
     report_path = get_report_save_path()
     if report_path:
         report_path.mkdir(parents=True, exist_ok=True)
-        external_file = report_path / f"{target_date}.md"
+        external_file = report_path / filename
         with open(external_file, "w", encoding="utf-8") as f:
             f.write(report)
         print(f"Report also saved to: {external_file}")

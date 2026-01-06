@@ -5,6 +5,12 @@
     "screenshot_retention_days": 3,
     "exclude_apps": []
   },
+  "idle_detection": {
+    "enabled": true,
+    "min_idle_minutes": 3,
+    "ocr_similarity_threshold": 0.95,
+    "mtg_apps": ["zoom.us", "Zoom", "Microsoft Teams", "Slack", "Discord", "FaceTime", "Google Meet", "Webex", "Skype"]
+  },
   "paths": {
     "report_save_path": "/Users/oratta/Dropbox/Application/Obsidian/oratta2025/01 - DAILY/PCWorkLog",
     "obsidian_vault": "/Users/oratta/Dropbox/Application/Obsidian/oratta2025",
