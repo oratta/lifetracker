@@ -10,7 +10,8 @@ scripts/worklog/screenshots/
 # PyInstaller build artifacts
 scripts/worklog/build/
 scripts/worklog/dist/
-scripts/worklog/*.spec
+scripts/worklog/TCCTest.spec
+!scripts/worklog/Worklog.spec
 
 # Symbolic links to external directories
 docs/context

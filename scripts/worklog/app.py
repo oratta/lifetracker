@@ -25,6 +25,11 @@ _config = get_config()
 # App bundle path (when running as bundled app)
 APP_BUNDLE_NAME = "Worklog.app"
 
+# Menu bar icons
+ASSETS_DIR = SCRIPT_DIR / "assets"
+ICON_RECORDING = str(ASSETS_DIR / "icon_recording.png")
+ICON_PAUSED = str(ASSETS_DIR / "icon_paused.png")
+
 
 def is_bundled_app() -> bool:
     """Check if running as PyInstaller bundled app."""
@@ -140,7 +145,8 @@ class WorklogApp(rumps.App):
     def __init__(self):
         super().__init__(
             name="Worklog",
-            title="📷",
+            icon=ICON_PAUSED,
+            template=True,  # Template icon adapts to light/dark mode
             quit_button=None  # Custom quit handling
         )
 
@@ -195,7 +201,7 @@ class WorklogApp(rumps.App):
         ]
 
     def _update_status(self):
-        """Update status menu item."""
+        """Update status menu item and icon."""
         status_item = self.menu["ステータス: 停止中"]
         if self.capture_running:
             if self.last_capture_time:
@@ -203,10 +209,10 @@ class WorklogApp(rumps.App):
                 status_item.title = f"ステータス: 実行中 (最終: {time_str})"
             else:
                 status_item.title = "ステータス: 実行中"
-            self.title = "📷"
+            self.icon = ICON_RECORDING
         else:
             status_item.title = "ステータス: 停止中"
-            self.title = "📷"  # Could use different icon when stopped
+            self.icon = ICON_PAUSED
 
     def _capture_loop(self):
         """Background capture loop."""
