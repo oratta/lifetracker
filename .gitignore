@@ -14,5 +14,8 @@ scripts/worklog/dist/
 scripts/worklog/TCCTest.spec
 !scripts/worklog/Worklog.spec
 
+# Built app bundles (large binaries - rebuild with `make build`)
+scripts/worklog/WorklogCapture.app/
+
 # Symbolic links to external directories
 docs/context
