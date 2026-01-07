@@ -6,7 +6,7 @@ Phase 1完了後の追加改善タスク。レポートの品質向上と自動�
 
 ---
 
-## Task 1: レポート二重出力の修正 [優先度: 高]
+## Task 1: レポート二重出力の修正 [優先度: 高] ✅ 完了
 
 ### 問題
 - launchd (`com.worklog.report.plist`) と cron (`0 3 * * *`) の両方が3:00 AMにレポート生成を実行
@@ -22,17 +22,17 @@ Phase 1完了後の追加改善タスク。レポートの品質向上と自動�
 ```
 
 ### 解決方法
-- [ ] 1.1 crontabからレポート生成エントリを削除（launchdに統一）
-- [ ] 1.2 launchdのログ出力先を整理
+- [x] 1.1 crontabからレポート生成エントリを削除（launchdに統一） ✅ 2026-01-07完了
+- [ ] 1.2 launchdのログ出力先を整理（オプション）
 - [ ] 1.3 重複実行防止のロック機構を追加（オプション）
-- [ ] 1.4 動作確認
+- [x] 1.4 動作確認 ✅ launchdのみ残っていることを確認
 
 ### 実行コマンド（参考）
 ```bash
 # crontabからレポート行を削除
 crontab -e
 # 以下の行を削除:
-# 0 3 * * * /Users/oratta/.anyenv/envs/pyenv/versions/3.10.6/bin/python3 ".../generate_report.py" --auto >> /tmp/worklog_report_cron.log 2>&1
+# 0 3 * * * python3 generate_report.py --auto >> /tmp/worklog_report_cron.log 2>&1
 ```
 
 ---
@@ -135,13 +135,13 @@ Task 2 (活動詳細分析) ←→ Task 3 (キーワード抽出)
 
 ### 現在のレポート保存先
 - ローカル: `scripts/worklog/reports/YYYYMMDD-HHMMSS.md`
-- Obsidian: `/Users/oratta/Dropbox/Application/Obsidian/oratta2025/01 - DAILY/PCWorkLog/`
+- Obsidian: `config.json` の `paths.report_save_path` で設定
 
 ### 関連ファイル
 - `scripts/worklog/generate_report.py` - レポート生成本体
 - `scripts/worklog/config.json` - 設定（プロンプトテンプレート含む）
 - `~/Library/LaunchAgents/com.worklog.report.plist` - launchd設定
-- crontab - 要削除のエントリあり
+- crontab - キャプチャのみ（レポート生成エントリは削除済み）
 
 ### 発見済みエラー（修正済み or 要確認）
 ```

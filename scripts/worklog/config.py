@@ -15,7 +15,10 @@ from typing import Any, Optional
 def get_base_dir() -> Path:
     """Get base directory for worklog files."""
     if getattr(sys, 'frozen', False):
-        return Path("/Users/oratta/Dropbox/WorkSpace/00_IndieDev/LifeTracker/LifeTracker-ver0.1.0/scripts/worklog")
+        # For PyInstaller bundles, use ~/Library/Application Support/Worklog
+        app_support = Path.home() / "Library" / "Application Support" / "Worklog"
+        app_support.mkdir(parents=True, exist_ok=True)
+        return app_support
     else:
         return Path(__file__).parent.resolve()
 
@@ -42,7 +45,7 @@ DEFAULT_CONFIG = {
         "mtg_apps": ["zoom.us", "Zoom", "Microsoft Teams", "Slack", "Discord", "FaceTime", "Google Meet", "Webex", "Skype"]
     },
     "paths": {
-        "report_save_path": "/Users/oratta/Dropbox/Application/Obsidian/oratta2025/90 - LLM/worklog-reports"
+        "report_save_path": ""
     },
     "report": {
         "prompt_template": """以下のワークログに基づいて、日本語で日報を作成してください。

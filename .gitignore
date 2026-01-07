@@ -2,6 +2,7 @@ node_modules/
 .DS_Store
 
 # Worklog data files (keep scripts, ignore generated data)
+scripts/worklog/config.json
 scripts/worklog/config.env
 scripts/worklog/logs/
 scripts/worklog/reports/

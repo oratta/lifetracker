@@ -658,12 +658,29 @@ def prepare_api_payload(date_str: str, groups: list[dict], score: dict, periods:
 
 def generate_report_with_api(payload: str, date_str: str) -> str:
     """Generate report narrative using Claude Code CLI."""
+    import shutil
+
     # Use prompt template from config
     prompt_template = _config.report_prompt_template
     prompt = prompt_template.format(work_log=payload)
 
-    # Use absolute path for launchd compatibility
-    claude_path = "/Users/oratta/.volta/tools/image/node/22.7.0/bin/claude"
+    # Find claude CLI - check PATH first, then common locations
+    claude_path = shutil.which("claude")
+    if not claude_path:
+        # Check common installation paths
+        common_paths = [
+            Path.home() / ".volta" / "bin" / "claude",
+            Path.home() / ".nvm" / "current" / "bin" / "claude",
+            Path("/usr/local/bin/claude"),
+            Path("/opt/homebrew/bin/claude"),
+        ]
+        for path in common_paths:
+            if path.exists():
+                claude_path = str(path)
+                break
+
+    if not claude_path:
+        return "Error: 'claude' command not found. Please install Claude Code CLI."
 
     try:
         result = subprocess.run(

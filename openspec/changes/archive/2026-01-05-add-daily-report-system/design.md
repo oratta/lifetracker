@@ -1,6 +1,6 @@
 ## Context
 
-LifeTrackerは、開発者の日々の作業を自動追跡し、日報を自動生成するmacOS専用ツールである。ユーザーはOrattaで、Dropbox + Obsidianを活用したワークフローを持つ。
+LifeTrackerは、開発者の日々の作業を自動追跡し、日報を自動生成するmacOS専用ツールである。Obsidianなどのノートアプリとの連携を想定したワークフローを持つ。
 
 ### Constraints
 

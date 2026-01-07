@@ -24,7 +24,7 @@ Pythonスクリプト `worklog_capture.py` を毎分自動実行し、以下を�
 ```xml
 <key>ProgramArguments</key>
 <array>
-    <string>/Users/oratta/.anyenv/envs/pyenv/versions/3.10.6/bin/python3</string>
+    <string>/path/to/python3</string>
     <string>/path/to/worklog_capture.py</string>
 </array>
 ```
